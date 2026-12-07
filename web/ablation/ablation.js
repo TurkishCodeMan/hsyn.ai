@@ -188,10 +188,11 @@
     var bs = {}; rules.forEach(function (rule) { bs[rule] = min(D.runs.filter(function (r) { return r.rule === rule; }), function (r) { return r.final_val; }); });
     var b64 = D.runs.filter(function (r) { return r.batch === 64 && r.rule === "sabit"; })[0];
     var small = D.runs.filter(function (r) { return r.batch === 16 && r.rule === "sabit"; })[0], large = D.runs.filter(function (r) { return r.batch === 256 && r.rule === "karekök"; })[0];
-    fill("batch", "<p>Sabit LR'de en iyi batch <b>" + bs["sabit"].batch + "</b> (kayıp " + nf(bs["sabit"].final_val) + "); karekök kuralında <b>" + bs["karekök"].batch + "</b> (" + nf(bs["karekök"].final_val) + "). Ana modelin B=64 değeri " + nf(b64.final_val) + ".</p>" +
-      "<p>Aynı 16,4M tokenle küçük batch daha çok adım atar. B=16 " + n0(small.steps) + " adım atıp " + nf(small.final_val) + "'e inerken, B=256 yalnızca " + n0(large.steps) + " adımla " + nf(large.final_val) + "'de kalıyor. " +
-      "Kısa bütçede asıl sınır <b>adım sayısı</b>; büyük batch'in gürültü avantajı bunu telafi etmiyor. Kritik batch boyutu kayıp düştükçe büyür (McCandlish 2018), bu yüzden uzun eğitimde B=64'ten yukarı çıkmak mantıklı hale gelir.</p>" +
-      "<ul><li>Karekök kuralı büyük batch'te LR'yi yükseltir (B=256'da 4e-3). LR taramasında 4e-3'ün zaten zararlı olduğunu görmüştük; büyük batch bunu tolere ediyor mu, grafiğe bakın.</li></ul>");
+    function at(b, rule) { return D.runs.filter(function (r) { return r.batch === b && r.rule === rule; })[0]; }
+    var s16 = at(16, "sabit"), s256 = at(256, "sabit"), q16 = at(16, "karekök"), q256 = at(256, "karekök");
+    fill("batch", "<p>Eğri <b>U biçiminde</b>. Sabit LR'de en iyi batch " + bs["sabit"].batch + " (kayıp " + nf(bs["sabit"].final_val) + "), karekök kuralında " + bs["karekök"].batch + " (" + nf(bs["karekök"].final_val) + "). Ana modelin B=64 değeri " + nf(b64.final_val) + "; yani optimuma çok yakın.</p>" +
+      "<p>İki uçta iki farklı sorun var. B=16 " + n0(s16.steps) + " adım atıyor ama gradyan gürültülü olduğu için " + nf(s16.final_val) + "'de kalıyor. B=256 gürültüsüz gradyanla yalnızca " + n0(s256.steps) + " adım atabiliyor ve " + nf(s256.final_val) + "'te kalıyor. Bu kısa bütçede <b>kritik batch boyutu 32–64 civarında</b>. McCandlish vd. (2018)'e göre kayıp düştükçe kritik batch büyür; uzun eğitimde B=64'ün üstüne çıkmak mantıklı hale gelir.</p>" +
+      "<ul><li>Karekök kuralı küçük batch'te işe yarıyor (B=16: " + nf(s16.final_val) + " → " + nf(q16.final_val) + "), çünkü LR'yi düşürüp gürültüyü dengeliyor. Büyük batch'te ise zararlı (B=256: " + nf(s256.final_val) + " → " + nf(q256.final_val) + "): LR'yi 4e-3'e çıkarıyor, bu da 01'de gördüğümüz kararsız bölgeye denk geliyor. Az adımlı koşuda yüksek LR toparlanamıyor.</li></ul>");
   })();
 
   // ------------------------------------------------------------------ 04 Ölçüm
@@ -240,8 +241,8 @@
       "Maske eklemek bunu " + sgn(m.final.stories - ref.stories) + ", maske ile replay " + sgn(rp.final.stories - ref.stories) + ", midtraining ve ardından SFT ise " + sgn(ms.final.stories - ref.stories) + " yapıyor.</p>" +
       "<p>Görevde (yalnızca cevap kaybı) en iyisi <b>" + NAME[bestTask] + "</b> (" + nf(D.runs[bestTask].final.sft) + "). Hikâyeyi en iyi koruyan ise <b>" + NAME[leastForget] + "</b>.</p>" +
       "<ul><li>Maske, istem tokenlerindeki kaybı çıkarır. Model Summary/Words satırlarını tahmin etmeye kapasite harcamaz; talimat verisinin yalnızca %15'i istem olduğu için etkisi sınırlı kalabilir.</li>" +
-      "<li>Replay, eski dağılımı her batch'te hatırlatır. Görev kaybına küçük bir bedelle unutmayı azaltır.</li>" +
-      "<li>Midtraining talimat formatını ön eğitimin düşüş fazına taşır; ardından gelen SFT modeli dağılımdan daha az uzaklaştırır.</li>" +
+      "<li><b>Replay açık ara kazanan.</b> Eski dağılımı her batch'te %20 oranında hatırlatmak unutmayı neredeyse sıfırlıyor (" + sgn(rp.final.stories - ref.stories) + ") ve görev kaybı da en iyi (" + nf(rp.final.sft) + "). Bedeli yok; ana boru hattının instruct fazı bu şekilde değiştirilmeli.</li>" +
+      "<li>Midtraining tek başına hikâyeyi koruyor (" + nf(D.runs.midtrain.final.stories) + ") ama talimatı tam öğretmiyor (cevap kaybı " + nf(D.runs.midtrain.final.sft) + "). Ardından gelen maskeli SFT, düz SFT'ye göre daha az unutturuyor (" + sgn(ms.final.stories - ref.stories) + " ve " + sgn(m.final.stories - ref.stories) + "), ama replay kadar değil. Midtraining asıl faydasını büyük ölçekte, talimat verisi ön eğitim karışımının kalıcı bir parçası olduğunda gösterir.</li>" +
       "<li>Not: Her varyant yeni bir AdamW ile başladı (ana koşunun optimizer durumu kaydedilmedi).</li></ul>");
   })();
 
@@ -305,9 +306,9 @@
         { name: "en iyi LR", color: "#ff6a2b", dots: 5, line: false, pts: D.best.map(function (b) { return [b.non_emb, b.lr, "d=" + b.dim + " · kayıp " + nf(b.val)]; }) }] });
     fill("width", "<p>En iyi LR: " + D.best.map(function (b) { return "d=" + b.dim + " → <b>" + lrTxt(b.lr) + "</b>"; }).join(", ") +
       ". Uyum: <code>lr* ≈ " + nf(F.a, 3) + " · N<sup>" + nf(F.b, 2) + "</sup></code> (N = gömme dışı parametre).</p>" +
-      "<p>" + (F.b < -0.05 ? "Beklendiği gibi genişlik arttıkça en iyi LR düşüyor. DeepSeek LLM'in compute'a göre uydurduğu üs −0,125 civarında; bizim üç noktalık ve tek bütçeli uyumumuz kaba bir tahmin." :
+      "<p>" + (F.b < -0.05 ? "Genişlik her iki katına çıktığında en iyi LR yarıya iniyor. Gömme dışı parametre N ∝ d² olduğundan N<sup>" + nf(F.b, 2) + "</sup> ≈ <b>1/d</b> demek. Bu, muP'nin Adam için gizli katmanlarda öngördüğü <code>lr ∝ 1/genişlik</code> kuralıyla örtüşüyor: muP'yi uygulamadık ama ampirik eğri aynı yasayı buldu. Büyük model aynı tokenle daha iyi (d=768: " + nf(D.best[2] ? D.best[2].val : null) + "), ama yalnızca doğru LR ile. 2e-3'te d=768 temel modelden kötü kalıyor." :
         "Bu üç genişlikte en iyi LR belirgin şekilde değişmiyor. LR ızgarası 2'nin katlarıyla ilerlediği için üç nokta eğimi çözmeye yetmeyebilir; daha sık bir ızgara gerekir.") + "</p>" +
-      "<ul><li>Her genişlik aynı 16,4M tokeni gördü; büyük model bu bütçede veri açısından daha aç. DeepSeek, LR ile batch'i compute bütçesine göre birlikte uydurur. Bir sonraki adım, bunu farklı token bütçeleriyle tekrarlamak.</li>" +
+      "<ul><li>Uyarılar: LR ızgarası 2'nin katlarıyla ilerliyor ve yalnızca 3 nokta var; bu yüzden üs ±0,15 belirsiz. Her genişlik aynı 16,4M tokeni gördü. DeepSeek LR ve batch'i compute bütçesine göre birlikte uydurur (onların üssü parametreye değil compute'a göre); bizim eğrimiz tek bütçede geçerli.</li>" +
       "<li>Bu eğri, ana modeli büyütürken (ör. d=768) LR'yi tahmin etmeden seçmemizi sağlar.</li></ul>");
   })();
 
