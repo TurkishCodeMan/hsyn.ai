@@ -1,0 +1,77 @@
+{
+ "compression": {
+  "stories": {
+   "bytes_per_token": 4.156839625606203,
+   "bytes": 3306874,
+   "tokens": 795526
+  },
+  "instruct": {
+   "bytes_per_token": 4.170769704789231,
+   "bytes": 2165839,
+   "tokens": 519290
+  }
+ },
+ "models": {
+  "base": {
+   "stories_loss": 1.8241045773029327,
+   "bpb": 0.6362667314112035,
+   "ppl": 6.1972433815615675
+  },
+  "long": {
+   "stories_loss": 1.809358388185501,
+   "bpb": 0.6311231066063184,
+   "ppl": 6.1065281544281405
+  },
+  "instruct": {
+   "stories_loss": 2.178084045648575,
+   "bpb": 0.7597384676885001,
+   "ppl": 8.829373366254833
+  }
+ },
+ "samples": {
+  "base": [
+   {
+    "prompt": "Once upon a time",
+    "text": ", there was a little girl named Lily. She was very excited because she got a new toy. It was a doll with big eyes and a sad face. Lily loved her new toy.\n\nOne day, Lily went outside to play with her friend, Timmy. Timmy showed Lily the doll and said, \"Wow, that's a pretty doll. Can I play with it?\" Lily said, \"Sure, you can play with it for a little while.\"\n\nBut then, Lily saw a bird and got scared. She said, \"I don't like the bird. It's too pretty.\" Timmy said, \"Don't worry, Lily. I will protect you.\"\n\nLater, it was time for Lily to go inside. She said goodbye to Timmy and ran to her mom. Her mom said, \"Did you bring time with me, Lily?\" Lily said, \"Yes, I had fun.\" And with that, Lily went back outside to play with her new toy.\n<|endoftext|>\nOnce upon a time, there was a little girl named Lily. She loved to play outside in the garden with her friends. One day, Timmy found a big pit in the ground. He was curious, so he went to get it. But when he tried to get it",
+    "tokens": 256,
+    "docs": 2
+   },
+   {
+    "prompt": "Once upon a time",
+    "text": ", there was a little boy named Timmy. Timmy loved to play outside in the sunshine. One day, he went for a walk in the park with his mom. He saw a butterfly and said, \"Mommy, look! That butterfly is so pretty!\"\n\nHis mom looked up and said, \"Yes, it is. But be careful, Timmy.\" They walked to the pond and saw a man with a fishing rod. The man was fishing net so big that he couldn't move. Timmy wanted to help, so he asked, \"Can we help him?\"\n\n\"Of course, we can take him to the pond and get some bread,\" one of the man said. Timmy was happy to have a tasty lunch for lunch. And so, the man and Timmy got home and cooked a delicious meal with sandwiches and fruit.\n<|endoftext|>\nOnce upon a time, there was a little girl named Lily. She loved to play outside and look for bugs. One day, she saw a beetle crawling on the ground. She picked up the beetle and put it in her pocket. \n\nLily's friend, Timmy, saw her and said, \"Wow, that beetle looks like a ladybug.\" \n\nLily said, \"Let's take it home and plant it in our garden",
+    "tokens": 256,
+    "docs": 2
+   }
+  ],
+  "long": [
+   {
+    "prompt": "Once upon a time",
+    "text": " there was a little girl called Molly. She was very curious and loved to explore the world around her. One day, Molly decided to go on a special adventure in the woods near her house.\n\nMolly walked and walked until she found a little hole in the ground. She wanted to pull it out, but it was too deep. Suddenly, she had an idea. She got a special cloth and started to pull it.\n\nSuddenly, her little brother Jack came running onto the ground. He saw what Molly was doing and shouted, \u00e2\u20ac\u0153Molly, do you want to help me?\u00e2\u20ac Molly smiled and said she could help.\n\nJack got an idea. He said, \u00e2\u20ac\u0153Let's attach a rope to the wall and then pull it down. Then the wall will stay standing tight, and the walls will stay thick. Then we can use a rope to pull it.\u00e2\u20ac\n\nMolly and Jack put the rope in the hole and made it into a big hole. The wall was safe and they were able to make it to the other side.\n\nMolly and Jack were very happy and hugged and thanked each other. From that day, Jack and Jill always looked for ways to help each other, in the end!\n<|endoftext|>\nOnce",
+    "tokens": 256,
+    "docs": 2
+   },
+   {
+    "prompt": "Once upon a time",
+    "text": ", there was a little boy named Timmy. Timmy loved to play outside in the sunshine. One day, he went to the park with his mom. While he was playing, he saw a big dog. The dog looked scary and Timmy was scared of the dog. He ran to his mom and said, \"Mommy, I see a big dog!\" \n\nHis mom said, \"Don't worry, Timmy. We'll protect the dog from dogs.\" Timmy and his mom ran to the dog and got scared. The dog barked at the dog and Timmy started to cry. But his mom hugged him and said, \"Don't worry, Timmy. The dog won't hurt you. Let's go home and have some cookies to make you feel better.\" \n\nAs they walked home, Timmy saw a bird flying in the sky. He said, \"Wow, that bird is so cute!\" His mom smiled and said, \"We should always protect the bird so it doesn't hurt you.\" Timmy said, \"I know, Mommy. But I still want to be a good dog.\"\n<|endoftext|>\nOnce upon a time, there was a big red car. The car had a large wheel that was so big that it could go very fast. One day, the car went on a",
+    "tokens": 256,
+    "docs": 2
+   }
+  ],
+  "instruct": [
+   {
+    "prompt": "Words: rabbit, garden, brave\nFeatures: Dialogue\nSummary: A shy rabbit finds the courage to save a friend in the garden.\nStory:",
+    "text": " \nOnce upon a time there was a brave little rabbit who wanted to find the courage to find a friend. She looked everywhere, in the grass, in the bushes, and even in the woods. Suddenly, she found a beautiful meadow with a big green field of flowers.\nThe rabbit exclaimed, \"Hello, garden. I'm so much to see you!\"\nThe garden of the animals replied, \"It's so nice to see you, little rabbit. But be careful! The animals don't want to be scared.\"\nThe rabbit thought for a moment and then said, \"What if I see you?\"\nThe carrots nodded and the animals looked around. They couldn't believe it, it looked like they were just the leader of the meadow.\nThe rabbit smiled. \"That's so kind of you. You just need to be brave and show everyone what you can do.\"\nThe rabbit smiled back, and then hopped away. Then, the rabbit waved goodbye and continued on his way, still remembering the brave rabbit.\n<|endoftext|>\nFeatures: Dialogue\nStory: \nOnce upon a time there was a boy named Jack. He was 3 years old and very curious. He especially loved exploring and discovering new things.\nOne day, his mother took him to",
+    "tokens": 256,
+    "docs": 2
+   },
+   {
+    "prompt": "Words: rabbit, garden, brave\nFeatures: Dialogue\nSummary: A shy rabbit finds the courage to save a friend in the garden.\nStory:",
+    "text": " \nOnce upon a time there was a brave rabbit. He was walking in the garden and he saw a rabbit. The rabbit wanted to be friends with the rabbit so he asked the rabbit, \"Can I be your friend?\". The rabbit said, \"Yes you can be friends, but you must be careful. I am very scared of the garden, but I am also very brave\".\nThe rabbit looked at the rabbit and said, \"I will be your friend. Let's be friends.\" The rabbit was happy and they played together in the garden. They went for walks in the garden and ate carrots.\nThe rabbit was very excited to have a friend. He decided to join the two of them. They played together for a while and then the rabbit gave the rabbit a big hug.\nThe rabbit smiled and said, \"You are a great friend I am so proud of you.\" The rabbit replied, \"Me too. I want to be your friend too, so I can be your friend forever.\" And they both went inside the garden, happy and full.\n<|endoftext|>\nRandom sentence: She was looking for something to do.\nSummary: A man named George helps a lost kitten find its way back to her friends, and they have a great time playing on the",
+    "tokens": 256,
+    "docs": 2
+   }
+  ]
+ },
+ "vocab": 8192,
+ "note": "bpb = kay\u0131p / (bayt/token * ln2); EOT tahmini kayba dahil"
+}

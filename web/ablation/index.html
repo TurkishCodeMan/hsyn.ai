@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hsyn.ai Ablasyonlar</title>
+  <meta name="description" content="hsyn.ai eğitim kararlarının tek tek sınandığı ablasyonlar: LR, token, batch, ölçüm, instruct unutması, uzun bağlam, stabilite, ölçekleme ve mimari kayıp yüzeyleri.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="ablation.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>hsyn.ai</a>
+    <nav>
+      <a href="../">Ana sayfa</a><a href="#yontem">Yöntem</a><a href="#lr">LR</a><a href="#token">Token</a><a href="#batch">Batch</a>
+      <a href="#olcum">Ölçüm</a><a href="#instruct">Instruct</a><a href="#baglam">Bağlam</a><a href="#stabilite">Stabilite</a>
+      <a href="#olcekleme">Ölçekleme</a><a href="#mimari">Mimari</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============================================================ 3B: mimari varyantların yüzeyleri -->
+    <section class="stage" id="stage" data-var="HSYN_ARCH" data-json="data/arch.json" aria-label="Mimari ablasyonlarının kayıp yüzeyleri">
+      <canvas class="gl" tabindex="0"></canvas>
+      <div class="nogl" hidden>Bu tarayıcıda WebGL yok ya da veri bulunamadı. <code>python -m ablation.architecture</code> ve <code>python -m ablation.report</code> çalıştırın.</div>
+      <div class="hud">
+        <div class="read">
+          <p class="eyebrow" id="phaseTitle">Yükleniyor</p>
+          <h1>Ablasyonlar</h1>
+          <p class="hover" id="hover"></p>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <span id="scaleHi"></span><i></i><span id="scaleLo"></span>
+          <small>doğrulama kaybı, log ölçek</small>
+        </div>
+        <div class="dock">
+          <div class="seg" role="group" aria-label="Mimari varyant" id="phaseBtns"></div>
+          <div class="tools" role="group" aria-label="Görünüm">
+            <button type="button" id="pathBtn" aria-pressed="true" title="Eğitim yolunu göster/gizle">Yol</button>
+            <button type="button" id="gridBtn" aria-pressed="true" title="Zemin ızgarası">Izgara</button>
+            <button type="button" id="zoomIn" aria-label="Yakınlaştır">+</button>
+            <button type="button" id="zoomOut" aria-label="Uzaklaştır">−</button>
+            <button type="button" id="resetBtn" aria-label="Görünümü sıfırla">↺</button>
+          </div>
+        </div>
+        <div class="timeline">
+          <button type="button" id="playBtn" aria-label="Eğitimi oynat">▶</button>
+          <input type="range" id="scrub" min="0" max="1" step="0.001" value="1" aria-label="Eğitim adımı">
+          <output id="scrubOut"></output>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="phases">
+      <div class="panelHead">
+        <p class="eyebrow">Mimari ablasyonu · seçili varyant</p>
+        <h2 id="panelTitle">—</h2>
+        <p class="lede" id="panelLede"></p>
+      </div>
+      <div class="stats" id="stats"></div>
+      <figure class="chart">
+        <canvas id="curve" height="220" aria-label="Seçili varyantın eğitim kaybı"></canvas>
+        <figcaption>Eğitim kaybı (gri) ve snapshot'ların doğrulama kaybı (turuncu). Yukarıdaki yüzey, bu koşunun 21 snapshot'ının PCA düzleminde ölçülen kayıp.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============================================================ YÖNTEM -->
+    <section class="panel doc" id="yontem">
+      <p class="eyebrow">00 · Yöntem</p>
+      <h2>Bir seferde tek bir şey değiştir</h2>
+      <p class="lede">Ana model 3 fazda 65,5M token gördü. Her kararı o ölçekte yeniden eğiterek sınamak pahalı. Bunun yerine CS336 Ödev 1'in önerdiği gibi kısa ve sabit bir <b>referans koşu</b> tanımladık. Her ablasyon bu koşudan yalnızca tek bir ayarı değiştirir.</p>
+      <div class="stats" id="shortStats"></div>
+      <div class="cards three">
+        <article><h4>Aynı veri sırası</h4><p>Her koşu aynı tohumla (1000) aynı pencereleri aynı sırada görür. Kayıptaki fark veriden değil, değiştirdiğimiz ayardan gelir.</p></article>
+        <article><h4>Sabit doğrulama</h4><p>Doğrulama kaybı hep aynı 16 × 256 tokenlik pencerede ölçülür. Bits-per-byte (bpb) ise kaybı tokenizer'dan bağımsız hale getirir.</p></article>
+        <article><h4>Iraksama tanımı</h4><p>Kayıp NaN olursa ya da warmup'tan sonra son 20 adımın ortalaması 9,5'i (rastgele tahminin üstü) geçerse koşu durur ve "ıraksadı" sayılır.</p></article>
+      </div>
+      <p class="note">Sunucu paylaşımlı olduğu için tüm deneyler en fazla 2 paralel kuyrukta, süreç başına 4 çekirdek ve 12 GB RAM sınırıyla çalıştı (<code>ablation/run_all.sh</code>).</p>
+    </section>
+
+    <!-- ============================================================ 1 LR -->
+    <section class="panel doc abl" id="lr">
+      <p class="eyebrow">01 · Öğrenme oranı</p>
+      <h2>LR'yi ıraksayana kadar büyüt</h2>
+      <div class="why">
+        <p><b>Neden?</b> Ana modelin tepe LR'si 2e-3 bir tahmindi. CS336'nın tavsiyesi şu: LR'yi ıraksama sınırına kadar tara; en iyi değer genellikle sınırın hemen altındadır. Böylece seçimin şanslı mı yoksa gerçekten iyi mi olduğu görülür.</p>
+        <p><b>Ne yaptık?</b> 5e-4'ten başlayıp 3,2e-2'ye kadar 11 LR denedik. Hiçbiri ıraksamazsa LR'yi ikiye katlayarak devam ettik.</p>
+      </div>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Son doğrulama kaybı</b> ve LR (log)</figcaption><canvas id="lrFinal"></canvas><div class="legend" id="lrFinalLeg"></div></figure>
+        <figure class="chart"><figcaption class="cap"><b>Eğitim kaybı</b> her LR için</figcaption><canvas id="lrCurves"></canvas><div class="legend" id="lrCurvesLeg"></div></figure>
+      </div>
+      <div class="finding" data-fill="lr"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/lr_sweep.py"><code>ablation/lr_sweep.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 2 TOKEN -->
+    <section class="panel doc abl" id="token">
+      <p class="eyebrow">02 · Token sayısı</p>
+      <h2>65M yerine 330M token</h2>
+      <div class="why">
+        <p><b>Neden?</b> CS336'nın TinyStories referansı 327,7M token. Biz yalnızca 65,5M ile eğittik. Hikâye kalitesindeki sınırın sebebi model boyutu mu, yoksa veri azlığı mı?</p>
+        <p><b>Ne yaptık?</b> TinyStories'in tamamıyla (2,1M hikâye, kendi tokenizer'ımızla 467M token) aynı modeli üç bütçede eğittik: 65,5M, 131M ve 327,7M token. Her bütçe kendi WSD düşüşüne sahip ayrı bir koşu.</p>
+      </div>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Doğrulama kaybı</b> ve görülen token</figcaption><canvas id="tokCurves"></canvas><div class="legend" id="tokLeg"></div></figure>
+        <div><table class="grid" id="tokTable"></table></div>
+      </div>
+      <div class="finding" data-fill="token"></div>
+      <h3>327,7M tokenlik modelden 256 token</h3>
+      <div class="samples" id="tokSamples"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/token_scaling.py"><code>ablation/token_scaling.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 3 BATCH -->
+    <section class="panel doc abl" id="batch">
+      <p class="eyebrow">03 · Batch boyutu</p>
+      <h2>Aynı token, farklı batch</h2>
+      <div class="why">
+        <p><b>Neden?</b> Batch büyüdükçe gradyan gürültüsü azalır ama aynı token bütçesiyle daha az adım atılır. Belli bir <b>kritik batch boyutunun</b> üstünde fazla batch boşa gider (CS336 Ders 9).</p>
+        <p><b>Ne yaptık?</b> 16,4M token sabit tutuldu; batch 16'dan 256'ya çıkarıldı. İki LR kuralı denendi: <b>sabit</b> (her batch için 2e-3) ve <b>karekök</b> (lr = 2e-3 · √(B/64), Adam için yaygın kural).</p>
+      </div>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Son doğrulama kaybı</b> ve batch (log)</figcaption><canvas id="bsFinal"></canvas><div class="legend" id="bsLeg"></div></figure>
+        <figure class="chart"><figcaption class="cap"><b>Doğrulama kaybı</b> ve token, karekök kuralı</figcaption><canvas id="bsCurves"></canvas><div class="legend" id="bsCurvesLeg"></div></figure>
+      </div>
+      <div class="finding" data-fill="batch"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/batch_size.py"><code>ablation/batch_size.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 4 ÖLÇÜM -->
+    <section class="panel doc abl" id="olcum">
+      <p class="eyebrow">04 · Ölçüm</p>
+      <h2>Sıkıştırma, bits-per-byte, gerçek örnekler</h2>
+      <div class="why">
+        <p><b>Neden?</b> "Kayıp 1,56" tek başına bir şey söylemez. Değer tokenizer'a bağlıdır: sözlüğü büyük olan model token başına daha fazla bilgi taşır. <b>Bits-per-byte</b> kaybı bayta çevirdiği için farklı tokenizer'larla kıyaslanabilir. Sayılar da yetmez; modelin gerçekten ne yazdığına bakmak gerekir.</p>
+        <p><b>Ne yaptık?</b> Tokenizer'ın bayt/token oranını ölçtük. Her fazın modelinin hikâye bpb'sini hesapladık. Her modelden EOT'da durmadan 256 token ürettik; belge sınırları <code>&lt;|endoftext|&gt;</code> ile gösteriliyor.</p>
+      </div>
+      <div class="stats" id="measStats"></div>
+      <div class="finding" data-fill="measure"></div>
+      <h3>Her fazdan 256 token</h3>
+      <div class="sampleTabs seg" id="sampleTabs" role="group" aria-label="Faz"></div>
+      <div class="samples" id="measSamples"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/measurement.py"><code>ablation/measurement.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 5 INSTRUCT -->
+    <section class="panel doc abl" id="instruct">
+      <p class="eyebrow">05 · Instruct unutması</p>
+      <h2>Talimat öğrenirken hikâyeyi unutmamak</h2>
+      <div class="why">
+        <p><b>Neden?</b> Ana boru hattında instruct fazı tüm tokenlerde kayıp hesaplıyor ve yalnızca talimat verisi görüyor. Bu durumda model istemi (Summary/Words/Features) de ezberlemeye çalışır ve düz hikâye dağılımından uzaklaşabilir. CS336 Ders 15 bunun için iki çözüm önerir: <b>midtraining</b> (talimat verisini ön eğitimin sonuna karıştırmak) ve <b>replay</b> (ince ayara eski veriyi katmak).</p>
+        <p><b>Ne yaptık?</b> Base modelden başlayan beş varyantı aynı bütçeyle eğittik. Her snapshot'ta iki kayıp ölçtük: hikâye doğrulama kaybı (unutma) ve yalnızca cevaptaki kayıp (görev).</p>
+      </div>
+      <div class="tableWrap"><table class="grid" id="ifTable"></table></div>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Görev ve unutma</b>: sol alt köşe en iyisi</figcaption><canvas id="ifScatter"></canvas><div class="legend" id="ifLeg"></div></figure>
+        <figure class="chart"><figcaption class="cap"><b>Hikâye kaybı</b> ince ayar boyunca</figcaption><canvas id="ifCurves"></canvas><div class="legend" id="ifCurvesLeg"></div></figure>
+      </div>
+      <div class="finding" data-fill="instruct"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/instruct_forgetting.py"><code>ablation/instruct_forgetting.py</code></a> · maske: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/hsyn/data.py"><code>hsyn/data.py · encode_sft</code></a></p>
+    </section>
+
+    <!-- ============================================================ 6 BAĞLAM -->
+    <section class="panel doc abl" id="baglam">
+      <p class="eyebrow">06 · Uzun bağlam</p>
+      <h2>1.024 tokeni gerçekten kullanıyor mu?</h2>
+      <div class="why">
+        <p><b>Neden?</b> Long fazı pencereyi 1.024'e çıkardı ve RoPE θ'yı büyüttü. Ancak bu, modelin uzun bağımlılıkları kullandığını kanıtlamaz. Hikâyeler kısaysa 1.024'lük pencere çoğunlukla art arda dizilmiş, birbirinden bağımsız hikâyelerden oluşur.</p>
+        <p><b>Ne yaptık?</b> Dört model için pencere içindeki her pozisyonda ortalama kaybı 2.048 tokene kadar ölçtük. Ayrıca doğrulama hikâyelerinin token uzunluğunu saydık.</p>
+      </div>
+      <figure class="chart"><figcaption class="cap"><b>Pozisyona göre kayıp</b> (32 tokenlik kovalar, 32 pencere)</figcaption><canvas id="lcCurves" class="tall"></canvas><div class="legend" id="lcLeg"></div></figure>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Hikâye uzunluğu</b> dağılımı (token)</figcaption><canvas id="lcHist"></canvas></figure>
+        <div><table class="kv" id="lcTable"></table></div>
+      </div>
+      <div class="finding" data-fill="context"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/long_context.py"><code>ablation/long_context.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 7 STABİLİTE -->
+    <section class="panel doc abl" id="stabilite">
+      <p class="eyebrow">07 · Stabilite</p>
+      <h2>QK-norm ve z-loss yüksek LR'de</h2>
+      <div class="why">
+        <p><b>Neden?</b> Büyük modellerdeki eğitim patlamaları genellikle iki yerden çıkar: attention logitlerinin büyümesi (softmax doygunlaşır) ve çıkış softmax normalizörünün kayması. <b>QK-norm</b> Q ile K'yi softmax'tan önce RMSNorm'lar (OLMo 2, Gemma 2). <b>z-loss</b> ise kayba 1e-4 · log²Z ekler (PaLM).</p>
+        <p><b>Ne yaptık?</b> Dört LR'de (4e-3 … 6,4e-2) dört varyantı eğittik: temel, QK-norm, z-loss ve ikisi birlikte.</p>
+      </div>
+      <div class="split even">
+        <div class="tableWrap"><table class="grid heat" id="stTable"></table></div>
+        <figure class="chart"><figcaption class="cap"><b>En yüksek LR'de</b> eğitim kaybı</figcaption><canvas id="stCurves"></canvas><div class="legend" id="stLeg"></div></figure>
+      </div>
+      <div class="finding" data-fill="stability"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/stability.py"><code>ablation/stability.py</code></a> · QK-norm: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/hsyn/model.py"><code>hsyn/model.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ 8 ÖLÇEKLEME -->
+    <section class="panel doc abl" id="olcekleme">
+      <p class="eyebrow">08 · Ölçekleme</p>
+      <h2>Genişlik büyürken en iyi LR</h2>
+      <div class="why">
+        <p><b>Neden?</b> Model büyüdükçe en iyi LR küçülür. <b>muP</b> bunu teorik olarak aktarır, fakat CS336 Ders 11'e göre RMSNorm kazançları ve güçlü weight decay (bizde ikisi de var) aktarımı bozar. DeepSeek LLM bunun yerine küçük modellerde LR tarayıp <code>lr* ≈ a · N<sup>b</sup></code> biçiminde bir eğri uydurur.</p>
+        <p><b>Ne yaptık?</b> Üç genişlikte (d = 192, 384, 768) altışar LR denedik. Baş boyutu 64'te sabit kaldı; d_ff = 8/3·d. Her genişliğin en iyi LR'sine log-log doğru uydurduk.</p>
+      </div>
+      <div class="split even">
+        <figure class="chart"><figcaption class="cap"><b>Son kayıp</b> ve LR, genişliğe göre</figcaption><canvas id="wlCurves"></canvas><div class="legend" id="wlLeg"></div></figure>
+        <figure class="chart"><figcaption class="cap"><b>En iyi LR</b> ve gömme dışı parametre (log-log)</figcaption><canvas id="wlFit"></canvas></figure>
+      </div>
+      <div class="finding" data-fill="width"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/width_lr.py"><code>ablation/width_lr.py</code></a></p>
+    </section>
+
+    <!-- ============================================================ MİMARİ -->
+    <section class="panel doc abl" id="mimari">
+      <p class="eyebrow">09 · Bize özel: mimari ve kayıp yüzeyleri</p>
+      <h2>Mimari parçaları sökünce yüzey nasıl değişiyor?</h2>
+      <div class="why">
+        <p><b>Neden?</b> CS336 Ödev 1 dört mimari ablasyon ister: RMSNorm'u kaldırmak, post-norm, pozisyon kodlamasız (NoPE) ve kapısız SiLU FFN. Genelde yalnızca kayıp eğrilerine bakılır. Bizde ana sayfadaki kayıp yüzeyi aracı hazır olduğu için her varyantın <b>eğitim yolunu ve çevresindeki yüzeyi</b> de ölçtük. Sayfanın tepesindeki 3B görüntüleyici bu yüzeyleri gösteriyor.</p>
+        <p><b>Ne yaptık?</b> Her varyant kısa koşuyu 21 snapshot ile tamamladı. Ardından ana sayfadaki yöntemle PCA düzlemi çıkarıldı ve 41 × 41 ızgarada kayıp ölçüldü. SiLU varyantında d_ff = 4d = 1.536 alındı; böylece parametre sayısı SwiGLU ile birebir eşit.</p>
+      </div>
+      <div class="tableWrap"><table class="grid" id="archTable"></table></div>
+      <figure class="chart"><figcaption class="cap"><b>Doğrulama kaybı</b> ve adım</figcaption><canvas id="archCurves" class="tall"></canvas><div class="legend" id="archLeg"></div></figure>
+      <div class="finding" data-fill="arch"></div>
+      <p class="code">Kod: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/ablation/architecture.py"><code>ablation/architecture.py</code></a> · anahtarlar: <a href="https://github.com/TurkishCodeMan/hsyn.ai/blob/master/hsyn/model.py"><code>hsyn/model.py · ModelConfig</code></a></p>
+    </section>
+  </main>
+
+  <footer class="foot">hsyn.ai · ablasyonlar · <a href="https://github.com/TurkishCodeMan/hsyn.ai">GitHub</a> · veriler <code>ablation/results/*.json</code></footer>
+
+  <script src="data/arch.js"></script>
+  <script src="data/results.js"></script>
+  <script src="../viewer.js"></script>
+  <script src="ablation.js"></script>
+</body>
+</html>

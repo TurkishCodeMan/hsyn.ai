@@ -1,0 +1,55 @@
+/* Ablasyon sayfasına özgü eklemeler; temel stiller ../style.css'te. */
+.brand { text-decoration: none; }
+.top nav { max-width: 72vw; overflow-x: auto; scrollbar-width: none; }
+.top nav::-webkit-scrollbar { display: none; }
+.top nav a { white-space: nowrap; }
+
+.abl { border-top: 1px solid var(--line); margin-top: 40px; }
+.why { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 1060px; margin: 18px 0 8px; }
+.why p { margin: 0; font-size: .93rem; }
+.chart canvas.tall { height: 300px; }
+.chart .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font: .72rem var(--mono); color: var(--muted); }
+.chart .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.chart .tip { position: absolute; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: rgba(7,8,12,.92);
+  box-shadow: 0 0 0 1px var(--line); font: .7rem/1.45 var(--mono); color: var(--ink); white-space: nowrap; z-index: 3; }
+.chart { position: relative; }
+
+.finding { max-width: 860px; margin: 26px 0 10px; padding: 18px 22px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255,106,43,.08), rgba(255,106,43,0) 70%); box-shadow: inset 3px 0 0 var(--accent); }
+.finding h4 { margin: 0 0 8px; font: 500 .7rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent2); }
+.finding p { margin: 0 0 8px; color: var(--ink); font-size: .93rem; }
+.finding p:last-child { margin-bottom: 0; }
+.finding ul { margin: 6px 0 0; padding-left: 1.1em; color: var(--muted); font-size: .9rem; }
+.finding li { margin-bottom: 4px; }
+.finding .pending { color: var(--muted); font-style: italic; }
+.code { font: .76rem var(--mono); color: var(--muted); }
+.code a { color: var(--muted); }
+
+.samples { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.samples article { padding: 16px 18px; border-radius: 12px; background: var(--bg2); box-shadow: 0 0 0 1px var(--line); }
+.samples header { margin-bottom: 8px; font: .68rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.samples pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .82rem/1.6 var(--sans); color: var(--ink); }
+.samples pre .pr { color: var(--accent2); }
+.samples pre .eot { display: inline-block; margin: 4px 0; padding: 0 6px; border-radius: 4px; background: rgba(53,183,121,.15); color: #6ece58; font: .7rem var(--mono); }
+.sampleTabs { display: inline-flex; margin-bottom: 12px; }
+.sampleTabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: .78rem; color: var(--muted); }
+.sampleTabs button[aria-pressed="true"] { background: var(--ink); color: #0b0d12; }
+
+table.grid td.best { color: #6ece58; }
+table.grid td.bad { color: #ff8a65; }
+table.grid tr.ref th, table.grid tr.ref td { color: var(--muted); font-style: italic; }
+table.heat td { text-align: center; font-family: var(--mono); font-size: .8rem; border-radius: 4px; }
+table.heat th { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .why, .samples { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .top { gap: 14px; }
+  .brand { flex: none; }
+  .top nav { max-width: none; flex: 1; min-width: 0; }
+  .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { white-space: nowrap; flex: none; }
+}

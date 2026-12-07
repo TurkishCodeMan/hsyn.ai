@@ -1,0 +1,13 @@
+# ağır / üretilen
+/data/
+/runs/
+ablation/runs/
+ablation/logs/
+ablation/logs_run_all.txt
+.venv-blender/
+*.log
+*.pt
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

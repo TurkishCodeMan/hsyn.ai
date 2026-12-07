@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hsyn.ai Loss Landscape</title>
+  <meta name="description" content="hsyn.ai dil modelinin eğitim fazlarındaki kayıp yüzeyi ve eğitim yolu, etkileşimli 3D.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>hsyn.ai</div>
+    <nav><a href="#stage">Yüzey</a><a href="#model">Mimari</a><a href="#data">Veri</a><a href="#training">Eğitim</a><a href="#context">Bağlam</a><a href="#renders">Render</a><a href="#method">Yöntem</a><a href="ablation/" class="navAbl">Ablasyonlar</a></nav>
+  </header>
+
+  <main>
+    <section class="stage" id="stage" aria-label="Etkileşimli kayıp yüzeyi">
+      <canvas class="gl" tabindex="0"></canvas>
+      <img class="fallback" src="render.png" alt="" onerror="this.remove()">
+      <div class="nogl" hidden>Bu tarayıcıda WebGL yok ya da veri bulunamadı. <code>python landscape.py</code> çalıştırıp sayfayı bir HTTP sunucusundan açın.</div>
+
+      <div class="hud">
+        <div class="read">
+          <p class="eyebrow" id="phaseTitle">Yükleniyor</p>
+          <h1>Kayıp yüzeyi</h1>
+          <p class="hover" id="hover"></p>
+        </div>
+
+        <div class="scale" aria-hidden="true">
+          <span id="scaleHi"></span><i></i><span id="scaleLo"></span>
+          <small>sonraki token kaybı, log ölçek</small>
+        </div>
+
+        <div class="dock">
+          <div class="seg" role="group" aria-label="Eğitim fazı" id="phaseBtns"></div>
+          <div class="tools" role="group" aria-label="Görünüm">
+            <button type="button" id="pathBtn" aria-pressed="true" title="Eğitim yolunu göster/gizle">Yol</button>
+            <button type="button" id="gridBtn" aria-pressed="true" title="Zemin ızgarası">Izgara</button>
+            <button type="button" id="zoomIn" aria-label="Yakınlaştır">+</button>
+            <button type="button" id="zoomOut" aria-label="Uzaklaştır">−</button>
+            <button type="button" id="resetBtn" aria-label="Görünümü sıfırla">↺</button>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <button type="button" id="playBtn" aria-label="Eğitimi oynat">▶</button>
+          <input type="range" id="scrub" min="0" max="1" step="0.001" value="1" aria-label="Eğitim adımı">
+          <output id="scrubOut"></output>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="phases">
+      <div class="panelHead">
+        <p class="eyebrow">Eğitim fazları</p>
+        <h2 id="panelTitle">—</h2>
+        <p class="lede" id="panelLede"></p>
+      </div>
+      <div class="stats" id="stats"></div>
+      <figure class="chart">
+        <canvas id="curve" height="220" aria-label="Eğitim kaybı eğrisi"></canvas>
+        <figcaption>Eğitim kaybı (gri) ve snapshot'ların kendi doğrulama kaybı (turuncu). Eğrinin üstünde gezinince yüzeydeki nokta da işaretlenir.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============================================================ MİMARİ -->
+    <section class="panel doc" id="model">
+      <p class="eyebrow">01 · Model mimarisi</p>
+      <h2>Küçük ve sade bir Llama</h2>
+      <p class="lede">Decoder-only, pre-norm bir Transformer: RMSNorm, RoPE, SwiGLU ve paylaşımlı embedding. Mimari bilerek klasik tutuldu; bu projenin konusu yeni bir mimari değil, eğitimin kendisi ve kayıp yüzeyindeki izi.</p>
+
+      <div class="split">
+        <figure class="archFig" id="archFig" aria-label="Model mimarisi diyagramı"></figure>
+        <div>
+          <h3>Yapılandırma</h3>
+          <table class="kv" id="cfgTable"></table>
+          <h3>Parametreler nereye gidiyor?</h3>
+          <div class="stack" id="paramBar" aria-hidden="true"></div>
+          <table class="kv" id="paramTable"></table>
+        </div>
+      </div>
+
+      <h3>Tasarım kararları ve gerekçeleri</h3>
+      <div class="cards">
+        <article><h4>Pre-norm</h4><p><code>x = x + Attn(Norm(x))</code>. Artık (residual) yol hiç normalize edilmeden aktığı için gradyan derin katmanlara bozulmadan ulaşır. Post-norm'a göre warmup'a çok daha az duyarlı ve daha kararlıdır.</p></article>
+        <article><h4>RMSNorm</h4><p>LayerNorm'daki ortalama çıkarma ve bias adımları yok; vektör yalnızca kare ortalamasının köküne bölünür. Neredeyse aynı kalite, daha az işlem. Hesap float32'de yapılıp bf16'ya geri dönülür.</p></article>
+        <article><h4>RoPE</h4><p>Q ve K vektörlerinin boyut çiftleri, pozisyona bağlı bir açıyla döndürülür. Böylece dikkat skoru yalnızca iki token arasındaki <em>göreli</em> mesafeye bağlı kalır. Öğrenilen bir pozisyon tablosu olmadığı için bağlam uzatma, θ'yı değiştirmek kadar kolaydır.</p></article>
+        <article><h4>SwiGLU</h4><p><code>down(SiLU(gate·x) ⊙ up·x)</code>. Kapılı FFN, aynı parametre bütçesinde ReLU/GELU'dan tutarlı şekilde daha iyidir. Üç matris olduğu için ara boyut ≈ ⅔·4d seçildi: <span data-fill="ffnRule"></span>.</p></article>
+        <article><h4>Paylaşımlı embedding</h4><p>Giriş embedding'i ile çıkış katmanı aynı matristir. Bu <span data-fill="tiedSave"></span> tasarruf demek ve küçük modellerde kaliteyi de genelde artırır.</p></article>
+        <article><h4>Bias yok</h4><p>Hiçbir lineer katmanda bias yok; modern LLM pratiği. Kaliteye etkisi ihmal edilebilir, buna karşılık parametre ve bellek tasarrufu sağlar.</p></article>
+        <article><h4>Başlatma</h4><p>Tüm ağırlıklar N(0, 0.02) ile başlar. Artık yola yazan <code>o</code> ve <code>down</code> projeksiyonları ise <span data-fill="initScaled"></span> ile başlar (GPT-2 ölçeklemesi). Her katman artık akışa iki kez ekleme yaptığı için, bu küçültme olmadan aktivasyon varyansı derinlikle büyür.</p></article>
+        <article><h4>Dikkat çekirdeği</h4><p><code>scaled_dot_product_attention(is_causal=True)</code> GPU'da Flash Attention çekirdeğine gider. Belgeler <code>&lt;|endoftext|&gt;</code> ile peş peşe dizilir; model ayırıcıyı görünce yeni hikâyeye geçmeyi kendisi öğrenir.</p></article>
+      </div>
+    </section>
+
+    <!-- ============================================================ VERİ -->
+    <section class="panel doc" id="data">
+      <p class="eyebrow">02 · Veri ve tokenizer</p>
+      <h2>Dar ama temiz bir dil</h2>
+      <p class="lede">Ön eğitim için TinyStories, talimat fazı için TinyStoriesInstruct. Bu boyutta bir model genel web verisinde yüksek kayıpta takılırdı; TinyStories birkaç dakikada akıcı cümle kurmayı öğrenmeye yetiyor ve yüzeyde net bir yapı bırakıyor.</p>
+      <div class="split even">
+        <div>
+          <h3>Veri setleri</h3>
+          <table class="grid" id="dataTable"></table>
+          <p class="small">Örnekleme epoch'suz yapılır: her adımda token dizisinden rastgele pencereler alınır, sabit tohumla. Base fazı ön eğitim verisinin <b data-fill="epochFrac"></b> kadarını görür, yani hiçbir örnek tekrar edilmez.</p>
+        </div>
+        <div>
+          <h3>Tokenizer</h3>
+          <table class="kv" id="tokTable"></table>
+          <p class="small">Sözlüğün neden küçük olduğu: GPT-2'nin 50.257'lik sözlüğü kullanılsaydı yalnızca embedding <b data-fill="gpt2Emb"></b> parametre olurdu, yani tüm modelden büyük. Küçük sözlük parametre bütçesini dikkat ve FFN katmanlarına bırakıyor. Byte-level olduğu için hiçbir karakter "bilinmeyen token"a düşmüyor.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ EĞİTİM -->
+    <section class="panel doc" id="training">
+      <p class="eyebrow">03 · Eğitim kurulumu</p>
+      <h2>Optimizasyon ve hiperparametreler</h2>
+      <div class="split even">
+        <div>
+          <h3>Ortak ayarlar</h3>
+          <table class="kv" id="optTable"></table>
+        </div>
+        <div>
+          <h3>Weight decay ne işe yarar?</h3>
+          <p>Her adımda ağırlıklar biraz sıfıra çekilir: <code>w ← w − lr·λ·w</code>, burada <span data-fill="wd"></span>. Ama LLM ön eğitiminde amaç aşırı öğrenmeyi önlemek <em>değildir</em>: veri tek geçişte görülür, ezberlenecek tekrar yoktur. CS336 Ders 3'ün Andriushchenko ve ark. (2023) üzerinden vurguladığı gibi weight decay asıl olarak <b>optimizasyon dinamiğini</b> değiştirir. Ağırlık normunu sınırlı tutar, böylece aynı LR'de güncellemenin ağırlığa göre etkin büyüklüğünü kontrol eder ve LR zamanlamasıyla etkileşir. Etkisi en çok LR düşerken, yani decay fazında görülür.</p>
+          <p>AdamW'deki "W" (decoupled weight decay), bu cezanın Adam'ın uyarlamalı ölçeklemesinden <em>ayrı</em> uygulanması demek. Klasik Adam'a eklenen L2 cezası, büyük gradyanlı ağırlıklarda neredeyse etkisiz kalıyordu.</p>
+          <p>RMSNorm ölçekleri decay dışında tutulur: onları sıfıra çekmek sinyali söndürür.</p>
+        </div>
+      </div>
+
+      <h3 id="wsd">Öğrenme oranı zamanlaması: WSD</h3>
+      <p class="prose">Warmup → Stable → Decay. Turuncu çizgi gerçek LR, kesikli çizgi aynı tepe değerle bir cosine zamanlamasının nasıl görüneceği. Noktalar, snapshot'larda ölçülen doğrulama kaybı (sağ eksen).</p>
+      <div class="wsdGrid" id="wsdGrid"></div>
+      <div class="cards three">
+        <article><h4>Warmup</h4><p>Rastgele ağırlıklarda gradyan yönleri güvenilmez ve Adam'ın ikinci moment tahminleri henüz oturmamış durumdadır. Tam LR ile başlamak kaybı patlatabilir, bu yüzden LR sıfırdan tepeye doğrusal olarak çıkar.</p></article>
+        <article><h4>Sabit faz</h4><p>Yüksek LR ile model büyük ve gürültülü adımlar atar. Dar çukurlara takılmadan geniş, iyi bölgeleri bulur. Kayıp bu fazda hızlı düşer, sonra yavaşlar.</p></article>
+        <article><h4>Decay</h4><p>LR doğrusal olarak tepenin <span data-fill="finalFrac"></span>'ına iner. Gürültü azalınca model vadinin dibine oturur. <span data-fill="decayGain"></span> Cosine yerine WSD seçildi, çünkü sabit fazın herhangi bir anından dallanıp yeni bir decay başlatılabiliyor; bu, ardışık fazlar için ideal.</p></article>
+      </div>
+
+      <h3 id="phaseTableHead">Üç faz yan yana</h3>
+      <div class="phaseStrip" id="phaseStrip" aria-hidden="true"></div>
+      <div class="tableWrap"><table class="grid wide" id="phaseTable"></table></div>
+      <p class="small">Her fazda bir adım aynı sayıda token işler; yalnızca bağlam uzunluğu ile batch boyutu yer değiştirir. Base'in hızı ilk adımlardaki <code>torch.compile</code> derleme süresini de içerir. Doğrulama kayıpları, landscape'in sabit pencerelerinde ölçülmüştür.</p>
+    </section>
+
+    <!-- ============================================================ BAĞLAM UZATMA -->
+    <section class="panel doc" id="context">
+      <p class="eyebrow">04 · Bağlam uzatma</p>
+      <h2><span data-fill="ctxFrom"></span> tokenden <span data-fill="ctxTo"></span> tokene</h2>
+      <div class="split even">
+        <div>
+          <p>RoPE'de baş boyutu <span data-fill="hd"></span>, yani <span data-fill="pairs"></span> boyut çifti var. <i>i</i>'nci çift, her pozisyonda <code>θ<sup>−2i/d</sup></code> radyan döner. Hızlı çiftler (küçük <i>i</i>) yakın mesafeyi, yavaş çiftler uzak mesafeyi kodlar.</p>
+          <p>Model <span data-fill="ctxFrom"></span> tokenle eğitildiğinde yavaş çiftler hiçbir zaman tam tur atmaz; yalnızca küçük bir açı aralığını görür. Bağlam aniden <span data-fill="ctxTo"></span>'e çıkarsa bu çiftler hiç görmedikleri açılara gider ve dikkat bozulur.</p>
+          <ol class="steps">
+            <li><b>θ'yı büyüt:</b> <span data-fill="thetaFrom"></span> → <span data-fill="thetaTo"></span>. Tüm frekanslar düşer; yavaş çiftlerin uzak pozisyonlardaki açıları, modelin eğitimde gördüğü aralığa büyük ölçüde geri çekilir (sağdaki grafik).</li>
+            <li><b>Kısa ince ayar:</b> <span data-fill="longSteps"></span> adım, <span data-fill="longTok"></span> token, <span data-fill="ctxTo"></span> tokenlik pencereler ve düşük LR (<span data-fill="longLr"></span>). Kalan uyumsuzluğu kapatır; düşük LR, Base'de öğrenilenlerin silinmesini önler.</li>
+          </ol>
+          <p class="note">Sonuç: Long fazının başındaki kayıp <b data-fill="longStart"></b>, sonundaki <b data-fill="longEnd"></b>. θ değişikliği modeli bozmadı. <b>Dürüst etiket:</b> TinyStories hikâyelerinin medyanı ~180 token; tokenlerin yalnızca ~%6'sı belge içinde 256'dan uzak bir pozisyonda. Bu yüzden bu faz modeli 1.024'lük pencerede <i>bozulmadan çalışır</i> hale getirir, uzun bağlamı <i>anlamayı</i> öğretmez. Ablasyonda (<a href="ablation/#baglam">06 · Uzun bağlam</a>) ayrıca şu çıktı: θ'yı büyütmeden yapılan naif uzatma 1.024'ün ötesine daha iyi genelliyor.</p>
+        </div>
+        <figure class="chart">
+          <canvas id="ropeChart" height="300" aria-label="RoPE açı grafiği"></canvas>
+          <figcaption>Her boyut çiftinin pozisyon aralığı boyunca ulaştığı en büyük açı (log ölçek). Gri: eğitimde görülen (θ=<span data-fill="thetaFrom"></span>, <span data-fill="ctxFrom"></span> token). Kırmızı: θ'yı değiştirmeden <span data-fill="ctxTo"></span>'e çıkmak. Turuncu: θ=<span data-fill="thetaTo"></span>. Kesikli çizgi 2π, yani tam tur; bunun üstündeki çiftler tüm açıları zaten görmüştür. <span data-fill="ropeCount"></span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel" id="renders">
+      <p class="eyebrow">Blender render'ları</p>
+      <h2>Aynı veri, Cycles ile</h2>
+      <p class="lede">Görüntüler <code>blender/render_landscape.py</code> ile üretildi. Ölçüm ızgarası, yumuşatma ve renkler yukarıdaki etkileşimli sahneyle birebir aynı.</p>
+      <div class="gallery">
+        <figure><a href="renders/base.png" target="_blank" rel="noreferrer"><img src="renders/base.png" loading="lazy" width="2400" height="1000" alt="Base fazının kayıp yüzeyinin Blender render'ı"></a><figcaption><b>Base</b> rastgele başlangıçtan ön eğitim</figcaption></figure>
+        <figure><a href="renders/long.png" target="_blank" rel="noreferrer"><img src="renders/long.png" loading="lazy" width="2400" height="1000" alt="Long fazının kayıp yüzeyinin Blender render'ı"></a><figcaption><b>Long</b> bağlamı 1.024 tokene uzatma</figcaption></figure>
+        <figure><a href="renders/instruct.png" target="_blank" rel="noreferrer"><img src="renders/instruct.png" loading="lazy" width="2400" height="1000" alt="Instruct fazının kayıp yüzeyinin Blender render'ı"></a><figcaption><b>Instruct</b> talimatlı ince ayar</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="panel method" id="method">
+      <p class="eyebrow">Yöntem</p>
+      <h2>Yüzey nasıl çıkarıldı?</h2>
+      <ol>
+        <li><b>Snapshot'lar.</b> Her eğitim fazında ağırlıklar eşit aralıklarla tek bir vektör olarak kaydedildi.</li>
+        <li><b>Düzlem.</b> Fazın başlangıcına göre ağırlık hareketlerine PCA uygulandı. En çok hareketin olduğu iki yön düzlemi belirliyor.</li>
+        <li><b>Ölçüm.</b> Bu düzlemde <span class="gridN">41 × 41</span> noktada model gerçekten çalıştırıldı ve sabit doğrulama pencerelerinde kayıp ölçüldü.</li>
+        <li><b>Çizim.</b> Kaybın log10'u bicubic yumuşatıldı. Yükseklik ve renk kaybı gösteriyor: koyu renk düşük, sarı yüksek. Turuncu çizgi, snapshot'ların düzleme izdüşümü.</li>
+      </ol>
+      <p class="note">Yüzey ölçeklidir, gerçek oranları göstermez. Turuncu noktanın kendi kaybı ile düzlemdeki kayıp arasındaki fark, düzlemin hareketin ne kadarını yakaladığına bağlıdır.</p>
+    </section>
+  </main>
+
+  <footer class="foot">hsyn.ai · kendi eğitimimiz, kendi görselleştiricimiz</footer>
+
+  <script src="data/landscapes.js" onerror="void 0"></script>
+  <script src="viewer.js"></script>
+  <script src="docs.js"></script>
+</body>
+</html>
